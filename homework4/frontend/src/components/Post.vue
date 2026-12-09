@@ -79,16 +79,6 @@ function formatDate(value) {
   margin-bottom: 15px;
 }
 
-.post-image {
-  display: block;
-  max-width: 100%;
-  width: auto;
-  max-height: 300px;
-  object-fit: contain;
-  border-radius: 8px;
-  margin: 0 auto 15px;
-}
-
 .post button {
   background-color: #f5f5f5;
   border: 1px solid #ddd;
