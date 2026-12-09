@@ -245,39 +245,72 @@ app.get('/api/posts/:id', async (req, res) => {
 });
 
 
-/* 
 // Task 4
-app.put('/api/posts/:id', async(req, res) => {
+app.put('/api/posts/:id', async (req, res) => {
     try {
         const { id } = req.params;
         const post = req.body;
         console.log("update request has arrived");
+
+        if (typeof post.body !== 'string' || !post.body.trim() || post.body.length > 200) {
+            return res.status(400).json({ error: "Invalid post body" });
+        }
+
         const updatepost = await pool.query(
-            "UPDATE posttable SET (title, body, urllink) = ($2, $3, $4) WHERE id = $1", [id, post.title, post.body, post.urllink]
+            "UPDATE posttable SET body = $2 WHERE id = $1 RETURNING *",
+            [id, post.body]
         );
-        res.json(updatepost);
+
+        if (updatepost.rows.length === 0) {
+            return res.status(404).json({ error: "Post not found" });
+        }
+
+        res.json(updatepost.rows[0]);
     } catch (err) {
         console.error(err.message);
+        res.status(500).json({ error: "Failed to update post" });
     }
 });
- */
 
-/* 
+
 // Task 5
-app.delete('/api/posts/:id', async(req, res) => {
+app.delete('/api/posts/:id', async (req, res) => {
     try {
         const { id } = req.params;
         //const post = req.body; // we do not need a body for a delete request
         console.log("delete a post request has arrived");
+
         const deletepost = await pool.query(
-            "DELETE FROM posttable WHERE id = $1", [id]
+            "DELETE FROM posttable WHERE id = $1 RETURNING *",
+            [id]
         );
-        res.json(deletepost);
+
+        if (deletepost.rows.length === 0) {
+            return res.status(404).json({ error: "Post not found" });
+        }
+
+        res.json(deletepost.rows[0]);
     } catch (err) {
         console.error(err.message);
+        res.status(500).json({ error: "Failed to delete post" });
     }
-}); 
-*/
+});
+
+
+// Delete all posts
+app.delete('/api/posts', async (req, res) => {
+    try {
+        console.log("delete all posts request has arrived");
+
+        await pool.query("DELETE FROM posttable");
+
+        res.json({ message: "All posts deleted successfully" });
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).json({ error: "Failed to delete posts" });
+    }
+});
+
 
 app.listen(port, () => {
     console.log("Server is listening to port " + port)
