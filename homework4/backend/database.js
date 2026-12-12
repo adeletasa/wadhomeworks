@@ -47,5 +47,20 @@ execute(createTblQuery).then(result => {
         console.log('If does not exists, create the "posttable" table');
     }
 });
+// Create the users table
+const createUsersTblQuery = `
+    CREATE TABLE IF NOT EXISTS "usertable" (
+        "id" SERIAL PRIMARY KEY,
+        "email" VARCHAR(255) UNIQUE NOT NULL,
+        "password" VARCHAR(255) NOT NULL
+    );
+`;
+
+// Execute the users table query
+execute(createUsersTblQuery).then(result => {
+    if (result) {
+        console.log('If does not exist, create the "usertable" table');
+    }
+});
 
 module.exports = pool;

@@ -1,50 +1,51 @@
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref } from "vue";
+import { useRouter } from "vue-router";
 
-const router = useRouter()
+const router = useRouter();
 
 // Track the form text, request progress, and user-facing error message.
-const body = ref('')
-const saving = ref(false)
-const error = ref('')
+const body = ref("");
+const saving = ref(false);
+const error = ref("");
 
 async function addPost() {
-  error.value = ''
+  error.value = "";
 
   // Remove surrounding whitespace and reject whitespace-only posts.
-  const text = body.value.trim()
+  const text = body.value.trim();
 
   if (!text) {
-    error.value = 'Please enter a post.'
-    return
+    error.value = "Please enter a post.";
+    return;
   }
 
-  saving.value = true
+  saving.value = true;
 
   try {
     // Send the field expected by the API as JSON.
     // PostgreSQL assigns the post ID and creation date automatically.
-    const response = await fetch('http://localhost:3000/api/posts', {
-      method: 'POST',
+    const response = await fetch("http://localhost:3000/api/posts", {
+      method: "POST",
+      credentials: "include",
       headers: {
-        'Content-Type': 'application/json'
+        "Content-Type": "application/json",
       },
-      body: JSON.stringify({ body: text })
-    })
+      body: JSON.stringify({ body: text }),
+    });
 
     if (!response.ok) {
-      throw new Error('Failed to add post')
+      throw new Error("Failed to add post");
     }
 
     // Return to Home, where mounting the view fetches the updated list.
-    await router.push({ name: 'home' })
+    await router.push({ name: "home" });
   } catch (err) {
     // Keep the entered text so the user can retry after a failed request.
-    error.value = 'Saving the post failed. Please try again.'
-    console.error(err)
+    error.value = "Saving the post failed. Please try again.";
+    console.error(err);
   } finally {
-    saving.value = false
+    saving.value = false;
   }
 }
 </script>
@@ -59,11 +60,11 @@ async function addPost() {
 
       <!-- Bind the input to body and match the backend's 200-character limit. -->
       <textarea
-          id="post-body"
-          v-model="body"
-          maxlength="200"
-          rows="6"
-          required
+        id="post-body"
+        v-model="body"
+        maxlength="200"
+        rows="6"
+        required
       ></textarea>
 
       <p>{{ body.length }} / 200</p>
@@ -72,7 +73,7 @@ async function addPost() {
 
       <!-- Prevent empty submissions and repeated clicks while saving. -->
       <button type="submit" :disabled="saving || !body.trim()">
-        {{ saving ? 'Saving...' : 'Add post' }}
+        {{ saving ? "Saving..." : "Add post" }}
       </button>
     </form>
 
@@ -113,5 +114,4 @@ form button {
   display: inline-block;
   margin-top: 20px;
 }
-
 </style>

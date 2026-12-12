@@ -1,153 +1,158 @@
 <script setup>
-import { ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
 // Read the current post ID from the route and navigate after deletion.
-const route = useRoute()
-const router = useRouter()
+const route = useRoute();
+const router = useRouter();
 
 // Keep loading errors separate from update and deletion errors.
-const post = ref(null)
-const loading = ref(false)
-const error = ref('')
+const post = ref(null);
+const loading = ref(false);
+const error = ref("");
 
 // Store the editable text and the result of an update.
-const body = ref('')
-const saving = ref(false)
-const updateError = ref('')
-const success = ref('')
+const body = ref("");
+const saving = ref(false);
+const updateError = ref("");
+const success = ref("");
 
-const deleting = ref(false)
+const deleting = ref(false);
 
 async function fetchPost(id) {
   // Clear the previous post and messages before loading another post.
-  loading.value = true
-  error.value = ''
-  post.value = null
-  updateError.value = ''
-  success.value = ''
+  loading.value = true;
+  error.value = "";
+  post.value = null;
+  updateError.value = "";
+  success.value = "";
 
   try {
     // Fetch directly from the API so this page also works after a refresh.
     const response = await fetch(
-        `http://localhost:3000/api/posts/${encodeURIComponent(id)}`
-    )
+      `http://localhost:3000/api/posts/${encodeURIComponent(id)}`,
+      {
+        credentials: "include",
+      },
+    );
 
     // Handle a missing post separately from other request errors.
     if (response.status === 404) {
-      error.value = 'Post not found.'
-      return
+      error.value = "Post not found.";
+      return;
     }
 
     if (!response.ok) {
-      throw new Error('Failed to fetch post')
+      throw new Error("Failed to fetch post");
     }
 
-    post.value = await response.json()
+    post.value = await response.json();
 
     // Fill the form with the existing post text.
-    body.value = post.value.body
+    body.value = post.value.body;
   } catch (err) {
-    error.value = 'Loading the post failed. Please try again.'
-    console.error(err)
+    error.value = "Loading the post failed. Please try again.";
+    console.error(err);
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 // Displaying the date and time
 function formatDate(value) {
   if (!value) {
-    return ''
+    return "";
   }
 
-  return new Date(value).toLocaleString('et-EE')
+  return new Date(value).toLocaleString("et-EE");
 }
 
 async function updatePost() {
-  updateError.value = ''
-  success.value = ''
+  updateError.value = "";
+  success.value = "";
 
   // Reject empty or whitespace-only text before sending the request.
-  const text = body.value.trim()
+  const text = body.value.trim();
 
   if (!text) {
-    updateError.value = 'Please enter a post.'
-    return
+    updateError.value = "Please enter a post.";
+    return;
   }
 
-  saving.value = true
+  saving.value = true;
 
   try {
     // Update the post identified by the current route parameter.
     const response = await fetch(
-        `http://localhost:3000/api/posts/${encodeURIComponent(route.params.id)}`,
-        {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ body: text })
-        }
-    )
+      `http://localhost:3000/api/posts/${encodeURIComponent(route.params.id)}`,
+      {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ body: text }),
+      },
+    );
 
     if (!response.ok) {
-      throw new Error('Failed to update post')
+      throw new Error("Failed to update post");
     }
 
     // Use the saved post returned by the backend to refresh the form.
-    post.value = await response.json()
-    body.value = post.value.body
-    success.value = 'Post updated.'
+    post.value = await response.json();
+    body.value = post.value.body;
+    success.value = "Post updated.";
   } catch (err) {
     // Preserve the entered text so the user can retry.
-    updateError.value = 'Updating the post failed. Please try again.'
-    console.error(err)
+    updateError.value = "Updating the post failed. Please try again.";
+    console.error(err);
   } finally {
-    saving.value = false
+    saving.value = false;
   }
 }
 
 async function deletePost() {
   // Do not send a deletion request unless the user confirms.
-  if (!window.confirm('Delete this post?')) {
-    return
+  if (!window.confirm("Delete this post?")) {
+    return;
   }
 
-  updateError.value = ''
-  success.value = ''
-  deleting.value = true
+  updateError.value = "";
+  success.value = "";
+  deleting.value = true;
 
   try {
     // The post ID in the URL tells the backend which post to delete.
     const response = await fetch(
-        `http://localhost:3000/api/posts/${encodeURIComponent(route.params.id)}`,
-        {
-          method: 'DELETE'
-        }
-    )
+      `http://localhost:3000/api/posts/${encodeURIComponent(route.params.id)}`,
+      {
+        method: "DELETE",
+        credentials: "include",
+      },
+    );
 
     if (!response.ok) {
-      throw new Error('Failed to delete post')
+      throw new Error("Failed to delete post");
     }
 
     // Return to Home, which fetches the updated list when mounted.
-    await router.push({ name: 'home' })
+    await router.push({ name: "home" });
   } catch (err) {
-    updateError.value = 'Deleting the post failed. Please try again.'
-    console.error(err)
+    updateError.value = "Deleting the post failed. Please try again.";
+    console.error(err);
   } finally {
-    deleting.value = false
+    deleting.value = false;
   }
 }
 
 // Load immediately and reload if navigation changes the post ID
 // while Vue reuses the same view component.
 watch(
-    () => route.params.id,
-    (id) => fetchPost(id),
-    { immediate: true }
-)
+  () => route.params.id,
+  (id) => fetchPost(id),
+  { immediate: true },
+);
 </script>
 
 <template>
@@ -167,12 +172,12 @@ watch(
 
         <!-- Match the backend's length limit and block editing during requests. -->
         <textarea
-            id="post-body"
-            v-model="body"
-            maxlength="200"
-            rows="6"
-            required
-            :disabled="saving || deleting"
+          id="post-body"
+          v-model="body"
+          maxlength="200"
+          rows="6"
+          required
+          :disabled="saving || deleting"
         ></textarea>
 
         <p>{{ body.length }} / 200</p>
@@ -182,11 +187,15 @@ watch(
 
         <!-- Prevent updates and deletions from being started at the same time. -->
         <button type="submit" :disabled="saving || deleting || !body.trim()">
-          {{ saving ? 'Saving...' : 'Update' }}
+          {{ saving ? "Saving..." : "Update" }}
         </button>
 
-        <button type="button" :disabled="saving || deleting" @click="deletePost">
-          {{ deleting ? 'Deleting...' : 'Delete' }}
+        <button
+          type="button"
+          :disabled="saving || deleting"
+          @click="deletePost"
+        >
+          {{ deleting ? "Deleting..." : "Delete" }}
         </button>
       </form>
     </article>

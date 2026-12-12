@@ -1,4 +1,3 @@
-
 import { createStore } from 'vuex'
 
 export default createStore({
@@ -18,7 +17,9 @@ export default createStore({
         async fetchPosts({ commit }) {
             // Request posts from the backend API.
             // The backend handles the connection to PostgreSQL.
-            const response = await fetch('http://localhost:3000/api/posts')
+            const response = await fetch('http://localhost:3000/api/posts', {
+                credentials: 'include'
+            })
 
             // Fetch does not automatically throw an error for HTTP error responses.
             // Let the calling view handle the error and display a message.

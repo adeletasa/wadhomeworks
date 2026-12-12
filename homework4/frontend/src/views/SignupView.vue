@@ -1,8 +1,11 @@
 <script setup>
 import { ref, computed } from "vue";
+import { useRouter } from "vue-router";
 
+const router = useRouter();
 const email = ref("");
 const password = ref("");
+const serverError = ref("");
 
 // controls when password validation errors are displayed
 const showErrors = ref(false);
@@ -47,12 +50,40 @@ const passwordErrors = computed(() => {
 });
 
 // validates the password when the form is submitted
-function submitForm() {
+async function submitForm() {
   showErrors.value = true;
+  serverError.value = "";
 
-  // shows a success message if all requirements are met
-  if (passwordErrors.value.length === 0) {
-    alert("Password is valid!");
+  if (passwordErrors.value.length > 0) {
+    return;
+  }
+
+  try {
+    // Send registration data to the backend
+    const response = await fetch("http://localhost:3000/api/signup", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify({
+        email: email.value,
+        password: password.value,
+      }),
+    });
+
+    const data = await response.json();
+
+    // Display registration errors
+    if (!response.ok) {
+      serverError.value = data.error || "Registration failed";
+      return;
+    }
+
+    // Redirect to the home page after successful registration
+    router.push("/");
+  } catch (error) {
+    serverError.value = "Could not connect to the server";
   }
 }
 </script>
@@ -97,6 +128,11 @@ function submitForm() {
           </li>
         </ul>
       </div>
+
+      <!-- Display backend errors -->
+      <p v-if="serverError" class="error-message">
+        {{ serverError }}
+      </p>
 
       <!-- Submit the signup form -->
       <button type="submit">Sign Up</button>
